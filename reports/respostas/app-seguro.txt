@@ -1,0 +1,17 @@
+$ curl -i http://127.0.0.1:5001/
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.12.3
+Date: Thu, 17 Dec 2026 02:15:11 GMT
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Length: 95
+
+<h1>AppSec Pipeline Lab (corrigido)</h1><p>Endpoints: /search?q=teste | /user?id=1 | /login</p>
+$ curl "http://127.0.0.1:5001/search?q=<script>alert(1)</script>"
+<h1>Resultados para: &lt;script&gt;alert(1)&lt;/script&gt;</h1><p>Nenhum resultado.</p>
+$ curl "http://127.0.0.1:5001/user?id=1%20OR%201=1"
+<pre>[]</pre>
