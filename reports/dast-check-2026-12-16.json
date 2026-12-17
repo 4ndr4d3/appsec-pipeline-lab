@@ -1,0 +1,54 @@
+{
+  "target": "http://127.0.0.1:5000",
+  "alerts": [
+    {
+      "alert": "Security header ausente: Content-Security-Policy",
+      "risk": "Low",
+      "cwe": "CWE-693",
+      "url": "http://127.0.0.1:5000/",
+      "evidence": "resposta sem Content-Security-Policy"
+    },
+    {
+      "alert": "Security header ausente: X-Content-Type-Options",
+      "risk": "Low",
+      "cwe": "CWE-693",
+      "url": "http://127.0.0.1:5000/",
+      "evidence": "resposta sem X-Content-Type-Options"
+    },
+    {
+      "alert": "Security header ausente: X-Frame-Options",
+      "risk": "Low",
+      "cwe": "CWE-1021",
+      "url": "http://127.0.0.1:5000/",
+      "evidence": "resposta sem X-Frame-Options"
+    },
+    {
+      "alert": "Security header ausente: Referrer-Policy",
+      "risk": "Low",
+      "cwe": "CWE-200",
+      "url": "http://127.0.0.1:5000/",
+      "evidence": "resposta sem Referrer-Policy"
+    },
+    {
+      "alert": "Cross Site Scripting (Reflected)",
+      "risk": "High",
+      "cwe": "CWE-79",
+      "url": "http://127.0.0.1:5000/search?q=<script>alert(1)</script>",
+      "evidence": "payload refletido sem escape no HTML"
+    },
+    {
+      "alert": "SQL Injection",
+      "risk": "High",
+      "cwe": "CWE-89",
+      "url": "http://127.0.0.1:5000/user?id=1 OR 1=1",
+      "evidence": "1 OR 1=1 retornou todos os usuarios (incl. admin)"
+    },
+    {
+      "alert": "SQL Injection (login bypass)",
+      "risk": "High",
+      "cwe": "CWE-89",
+      "url": "http://127.0.0.1:5000/login",
+      "evidence": "username \"' OR 1=1 --\" autenticou sem senha valida"
+    }
+  ]
+}
