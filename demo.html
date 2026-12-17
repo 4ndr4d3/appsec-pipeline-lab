@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppSec Pipeline Lab — SAST · SCA · DAST</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121922;--panel2:#0f151e;--line:#22303f;--txt:#dbe6f2;--mut:#8aa3b8;--acc:#37e0a0;--red:#ff5c6c;--org:#ffb454;--yel:#ffd94d;--blu:#4db2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--blu)}code,pre{font-family:ui-monospace,Consolas,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+header{padding:28px 0 8px}h1{font-size:30px;margin:0 0 6px}h1 .g{color:var(--acc)}
+.sub{color:var(--mut);max-width:760px}
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.counter{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.counter b{font-size:34px;display:block}.counter span{color:var(--mut);font-size:13px}
+.counter .after{color:var(--acc);font-size:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0}
+h2{margin:0 0 4px;font-size:20px}.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+button{background:#1a2634;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#06251a;font-weight:700;border-color:var(--acc)}
+button.on{background:var(--acc);color:#06251a;font-weight:700}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stage{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;opacity:.55;transition:.3s}
+.stage.active{opacity:1;border-color:var(--acc)}.stage.done{opacity:1}
+.stage h3{margin:0 0 4px;font-size:16px}.stage p{margin:0;color:var(--mut);font-size:13px}
+.stage .n{font-size:26px;font-weight:800}
+#stage-detail{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:90px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.finding{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:var(--panel2)}
+.finding:hover{border-color:var(--acc)}
+.sev{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.High,.ERROR{background:#3d1420;color:var(--red)}.Medium,.WARNING{background:#3a2a10;color:var(--org)}.Low{background:#33300f;color:var(--yel)}
+.fp{opacity:.6}.tag{font-size:11px;color:var(--mut);border:1px solid var(--line);padding:2px 7px;border-radius:20px}
+#finding-detail{background:var(--panel2);border:1px solid var(--acc);border-radius:12px;padding:16px;margin-top:12px;display:none}
+.toggle{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.simbox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.simbox h3{margin:0 0 8px;font-size:15px}
+input{width:100%;background:#0a0e13;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px;margin:6px 0;font-family:ui-monospace,monospace;font-size:13px}
+.out{background:#0a0e13;border:1px dashed var(--line);border-radius:8px;padding:10px;min-height:52px;font-size:13px;word-break:break-word}
+.out.bad{border-color:var(--red)}.out.good{border-color:var(--acc)}
+pre{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:13px}
+.cmd{display:flex;gap:8px;align-items:center;margin:8px 0}.cmd code{flex:1;background:#0a0e13;border:1px solid var(--line);border-radius:8px;padding:9px;overflow:auto;white-space:nowrap;font-size:13px}
+footer{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+.simlabel{color:var(--org);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>AppSec Pipeline Lab <span class="g">SAST · SCA · DAST</span></h1>
+  <p class="sub">Um app web intencionalmente vulnerável, um pipeline de segurança de verdade rodando contra ele
+  (Semgrep, pip-audit/Dependabot, OWASP ZAP no CI), triagem dos achados e a versão corrigida provada por re-scan.
+  Projeto prático de laboratório — números reais dos scans de 16/12/2026, relatórios brutos no repositório.</p>
+</header>
+
+<div class="counters">
+  <div class="counter"><b data-count="9">0</b><span>findings SAST (Semgrep)</span><div class="after">→ 0 após correção</div></div>
+  <div class="counter"><b data-count="24">0</b><span>vulnerabilidades SCA únicas</span><div class="after">→ 0 após correção</div></div>
+  <div class="counter"><b data-count="7">0</b><span>alertas DAST</span><div class="after">→ 0 após correção</div></div>
+  <div class="counter"><b data-count="8">0</b><span>checks do smoke test</span><div class="after">8/8 OK</div></div>
+</div>
+
+<section>
+  <h2>1 · Rode o pipeline</h2>
+  <p class="hint">Clique em <b>Rodar pipeline</b> e veja cada estágio encontrar seus problemas — ou clique num estágio para explorar.</p>
+  <div class="toggle"><button class="primary" id="run">▶ Rodar pipeline</button></div>
+  <div class="stages" id="stages"></div>
+  <div id="stage-detail">Nenhum estágio rodou ainda nesta simulação. Os resultados exibidos são os dos scans reais em <code>reports/</code>.</div>
+</section>
+
+<section>
+  <h2>2 · Playground do app vulnerável <span class="simlabel">(simulação segura no navegador)</span></h2>
+  <p class="hint">Isto simula, no seu navegador, o comportamento real de <code>app.py</code> (localhost:5000) e de
+  <code>app_secure.py</code> (localhost:5001). Nenhum script é executado de verdade aqui — o app real roda localmente a partir do repositório.</p>
+  <div class="toggle">
+    <button id="mode-vuln" class="on">🔴 Versão vulnerável</button>
+    <button id="mode-secure">🟢 Versão corrigida</button>
+    <span class="tag" id="mode-note">sem escape, SQL concatenada, sem headers</span>
+  </div>
+  <div class="sim">
+    <div class="simbox">
+      <h3>Busca — XSS refletido (CWE-79)</h3>
+      <input id="q" value="&lt;script&gt;alert(1)&lt;/script&gt;">
+      <button onclick="simSearch()">GET /search</button>
+      <div class="out" id="out-search" style="margin-top:10px">—</div>
+    </div>
+    <div class="simbox">
+      <h3>Usuário — SQL Injection (CWE-89)</h3>
+      <input id="uid" value="1 OR 1=1">
+      <button onclick="simUser()">GET /user</button>
+      <div class="out" id="out-user" style="margin-top:10px">—</div>
+    </div>
+    <div class="simbox">
+      <h3>Login — bypass via SQLi (CWE-89)</h3>
+      <input id="user" value="' OR 1=1 --">
+      <input id="pass" value="qualquer">
+      <button onclick="simLogin()">POST /login</button>
+      <div class="out" id="out-login" style="margin-top:10px">—</div>
+    </div>
+  </div>
+  <div id="recheck" style="margin-top:14px"></div>
+</section>
+
+<section>
+  <h2>3 · Findings reais — filtre e clique</h2>
+  <p class="hint">SAST (Semgrep 1.189.0), SCA (pip-audit 2.10.1) e DAST (<code>dast_check.py</code> + ZAP Baseline no CI), 16/12/2026.</p>
+  <div class="filters" id="filters"></div>
+  <div id="findings"></div>
+  <div id="finding-detail"></div>
+</section>
+
+<section>
+  <h2>4 · Antes / depois no código</h2>
+  <div class="toggle">
+    <button id="code-vuln" class="on">app.py (vulnerável)</button>
+    <button id="code-secure">app_secure.py (corrigido)</button>
+  </div>
+  <pre id="code"></pre>
+</section>
+
+<section>
+  <h2>5 · Rode você mesmo</h2>
+  <div id="cmds"></div>
+  <p class="hint">Relatórios brutos:
+    <a href="reports/semgrep-2026-12-16.json">Semgrep</a> ·
+    <a href="reports/semgrep-secure-2026-12-16.json">Semgrep (corrigido)</a> ·
+    <a href="reports/pip-audit-2026-12-16.json">pip-audit</a> ·
+    <a href="reports/pip-audit-secure-2026-12-16.json">pip-audit (corrigido)</a> ·
+    <a href="reports/dast-check-2026-12-16.json">DAST</a> ·
+    <a href="reports/dast-check-secure-2026-12-16.json">DAST (corrigido)</a> ·
+    <a href="reports/ZAP-NOTA.md">nota do ZAP</a> ·
+    <a href="reports/respostas/app-vulneravel.txt">respostas capturadas</a>
+  </p>
+</section>
+
+<footer>Projeto de laboratório de Rafael Andrade Silva · segredos falsos e rotulados · app só em localhost · MIT</footer>
+</div>
+
+<script>
+const STAGES=[
+ {id:'sast',name:'SAST · Semgrep',n:9,desc:'p/default + p/python + p/owasp-top-ten + regras próprias',
+  detail:'<b>9 findings</b> em app.py: 2 segredos hardcoded, 3 XSS (taint), 2 SQL formatada — e 2 <b>falsos positivos</b> duplicando o SQLi citando SQLAlchemy, que o código nem usa. As regras públicas p/python e p/owasp-top-ten não pegaram nada (não cobrem http.server da stdlib); XSS e segredo só apareceram com as regras próprias em <code>.semgrep/lab-rules.yml</code>. Na versão corrigida: <b>0 findings</b>.'},
+ {id:'sca',name:'SCA · pip-audit',n:24,desc:'+ Dependabot semanal',
+  detail:'<b>5 pacotes vulneráveis, 24 vulnerabilidades únicas</b> (47 entradas com aliases — contar alias infla relatório): requests 2.19.1 (5), urllib3 1.23 (12), PyYAML 5.3.1 (1), Flask 0.12.2 (4), idna 2.7 transitiva (2). <code>requirements-secure.txt</code> re-auditado: <b>0</b>.'},
+ {id:'dast',name:'DAST · ZAP + check local',n:7,desc:'OWASP ZAP Baseline no CI',
+  detail:'<b>7 alertas</b> contra o app rodando: 3 High (XSS refletido, SQLi, login bypass) + 4 Low (headers ausentes). O ZAP Baseline roda no GitHub Actions contra o app subido no runner; localmente, <code>dast_check.py</code> reproduz os checks sem Java. Na versão corrigida: <b>0 alertas</b>.'},
+ {id:'fix',name:'Remediação · re-scan',n:0,desc:'app_secure.py + requirements-secure.txt',
+  detail:'Queries parametrizadas, <code>html.escape</code>, segredo via ambiente, security headers e dependências atualizadas. Re-scan completo: <b>SAST 0 · SCA 0 · DAST 0</b> e smoke test 8/8. Correção sem prova é só opinião — aqui a prova está em <code>reports/*-secure-*.json</code>.'}
+];
+const FINDINGS=[
+ {tool:'SAST',sev:'ERROR',title:'Segredo hardcoded (FAKE_API_KEY, ADMIN_PASSWORD)',where:'app.py:22-23',cwe:'CWE-798',owasp:'A07:2021',ev:'Regra própria lab-hardcoded-secret. Valor falso de lab, mas o padrão é o problema.',fix:'Ler de variável de ambiente (LAB_API_KEY), sem valor no código.'},
+ {tool:'SAST',sev:'ERROR',title:'XSS refletido — entrada refletida sem escape',where:'app.py:62, 69, 99',cwe:'CWE-79',owasp:'A03:2021',ev:'Regra própria de taint: parse_qs → self._send sem sanitizer.',fix:'html.escape() em toda saída refletida.'},
+ {tool:'SAST',sev:'WARNING',title:'SQL Injection — query formatada com entrada',where:'app.py:68, 94',cwe:'CWE-89',owasp:'A03:2021',ev:'formatted-sql-query (p/default): f-string e %s direto no SELECT.',fix:'Queries parametrizadas com ? — entrada nunca vira SQL.'},
+ {tool:'SAST',sev:'ERROR',title:'SQL raw query (SQLAlchemy)',where:'app.py:68, 94',cwe:'CWE-89',owasp:'A03:2021',fp:true,ev:'FALSO POSITIVO: duplicado do SQLi acima; o código usa sqlite3, não SQLAlchemy. Triado, regra não suprimida.',fix:'Nenhuma — registrar como FP na triagem.'},
+ {tool:'SCA',sev:'High',title:'requests 2.19.1 — 5 vulnerabilidades',where:'requirements.txt',cwe:'CWE-1104',owasp:'A06:2021',ev:'PYSEC-2018-28, PYSEC-2023-74 e outras (pip-audit).',fix:'Atualizar para >= 2.32.4.'},
+ {tool:'SCA',sev:'High',title:'urllib3 1.23 — 12 vulnerabilidades',where:'requirements.txt',cwe:'CWE-1104',owasp:'A06:2021',ev:'Maior contagem do relatório; inclui falhas de parsing de URL e vazamento de header.',fix:'Atualizar para >= 2.2.2.'},
+ {tool:'SCA',sev:'Medium',title:'Flask 0.12.2 — 4 vulnerabilidades',where:'requirements.txt',cwe:'CWE-1104',owasp:'A06:2021',ev:'Versão de 2017 pinada de propósito para o lab.',fix:'Atualizar para >= 2.3.2 (lab usa >= 3.0.3).'},
+ {tool:'SCA',sev:'Medium',title:'PyYAML 5.3.1 + idna 2.7 — 3 vulnerabilidades',where:'requirements.txt',cwe:'CWE-1104',owasp:'A06:2021',ev:'PyYAML: desserialização insegura. idna é transitiva do requests.',fix:'PyYAML >= 5.4; idna sobe junto com o requests novo.'},
+ {tool:'DAST',sev:'High',title:'XSS refletido confirmado em runtime',where:'GET /search?q=',cwe:'CWE-79',owasp:'A03:2021',ev:'Payload refletido sem escape no HTML da resposta.',fix:'html.escape + CSP.'},
+ {tool:'DAST',sev:'High',title:'SQL Injection + login bypass',where:'GET /user · POST /login',cwe:'CWE-89',owasp:'A03:2021',ev:'1 OR 1=1 retornou todos os usuários; payload de bypass autenticou sem senha.',fix:'Queries parametrizadas.'},
+ {tool:'DAST',sev:'Low',title:'Security headers ausentes (4)',where:'todas as respostas',cwe:'CWE-693',owasp:'A05:2021',ev:'Sem CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy.',fix:'Headers em toda resposta (ver app_secure.py).'}
+];
+const CODE={
+vuln:'# app.py — vulnerável (trechos)\nFAKE_API_KEY = "sk-lab-FAKE-0000-..."          # CWE-798\n\nq = params.get("q", [""])[0]\nself._send(f"<h1>Resultados para: {q}</h1>")  # CWE-79 XSS\n\nquery = f"SELECT ... WHERE id = {uid}"        # CWE-89 SQLi\nrows = DB.execute(query).fetchall()\n# (e nenhum security header em nenhuma resposta)',
+secure:'# app_secure.py — corrigido (trechos)\nAPI_KEY = os.environ.get("LAB_API_KEY", "")   # fora do código\n\nq = params.get("q", [""])[0]\nself._send(f"<h1>Resultados para: {html.escape(q)}</h1>")\n\nrows = DB.execute(\n    "SELECT ... WHERE id = ?", (uid,)).fetchall()  # parametrizado\n# + CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy'
+};
+const CMDS=[
+ 'python3 app.py   # app vulnerável em http://127.0.0.1:5000',
+ 'python3 tests/smoke_test.py',
+ 'semgrep scan --config p/default --config .semgrep/lab-rules.yml app.py',
+ 'pip-audit -r requirements.txt',
+ 'python3 dast_check.py 5000'
+];
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const target=+el.dataset.count;let cur=0;
+  const t=setInterval(()=>{cur++;el.textContent=cur;if(cur>=target)clearInterval(t);},60);
+});
+const stagesEl=document.getElementById('stages'),detailEl=document.getElementById('stage-detail');
+STAGES.forEach((s,i)=>{
+  const d=document.createElement('div');d.className='stage';d.id='stage-'+s.id;
+  d.innerHTML='<div class="n">'+s.n+'</div><h3>'+s.name+'</h3><p>'+s.desc+'</p>';
+  d.onclick=()=>showStage(i);stagesEl.appendChild(d);
+});
+function showStage(i){
+  STAGES.forEach((s,j)=>document.getElementById('stage-'+s.id).classList.toggle('active',i===j));
+  detailEl.innerHTML=STAGES[i].detail;
+}
+document.getElementById('run').onclick=()=>{
+  STAGES.forEach(s=>document.getElementById('stage-'+s.id).classList.remove('done','active'));
+  STAGES.forEach((s,i)=>setTimeout(()=>{showStage(i);document.getElementById('stage-'+s.id).classList.add('done');},i*1100));
+};
+const filtersEl=document.getElementById('filters'),findEl=document.getElementById('findings'),fdEl=document.getElementById('finding-detail');
+['Todos','SAST','SCA','DAST','High/ERROR','Falso positivo'].forEach((f,i)=>{
+  const b=document.createElement('button');b.textContent=f;if(i===0)b.className='on';
+  b.onclick=()=>{filtersEl.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderFindings(f);};
+  filtersEl.appendChild(b);
+});
+function renderFindings(filter){
+  findEl.innerHTML='';fdEl.style.display='none';
+  FINDINGS.filter(x=>filter==='Todos'||x.tool===filter||
+    (filter==='High/ERROR'&&(x.sev==='High'||x.sev==='ERROR'))||
+    (filter==='Falso positivo'&&x.fp)).forEach(x=>{
+    const d=document.createElement('div');d.className='finding'+(x.fp?' fp':'');
+    d.innerHTML='<span class="sev '+x.sev+'">'+x.sev+'</span><span class="tag">'+x.tool+'</span><span style="flex:1">'+x.title+'</span><span class="tag">'+x.where+'</span>';
+    d.onclick=()=>{fdEl.style.display='block';fdEl.innerHTML=
+      '<b>'+x.title+'</b><br><span class="tag">'+x.cwe+'</span> <span class="tag">OWASP '+x.owasp+'</span> <span class="tag">'+x.where+'</span><p><b>Evidência:</b> '+x.ev+'</p><p><b>Correção:</b> '+x.fix+'</p>';};
+    findEl.appendChild(d);
+  });
+}
+renderFindings('Todos');
+let secure=false;
+const mv=document.getElementById('mode-vuln'),ms=document.getElementById('mode-secure'),note=document.getElementById('mode-note');
+function setMode(s){secure=s;mv.classList.toggle('on',!s);ms.classList.toggle('on',s);
+  note.textContent=s?'escape + query parametrizada + headers':'sem escape, SQL concatenada, sem headers';
+  document.getElementById('recheck').innerHTML=s
+    ?'🟢 Re-scan simulado da versão corrigida: <b>SAST 0 · SCA 0 · DAST 0</b> — igual aos relatórios reais <code>*-secure-*.json</code>.'
+    :'🔴 Versão vulnerável: <b>9 SAST · 24 SCA · 7 DAST</b>. Troque para a corrigida e teste os mesmos payloads.';
+  simSearch();simUser();simLogin();}
+mv.onclick=()=>setMode(false);ms.onclick=()=>setMode(true);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function simSearch(){
+  const q=document.getElementById('q').value,out=document.getElementById('out-search');
+  if(!secure&&/<script/i.test(q)){out.className='out bad';
+    out.innerHTML='&lt;h1&gt;Resultados para: '+esc(q)+'&lt;/h1&gt;<br>💥 <b>XSS:</b> o script seria executado no navegador da vítima.';}
+  else{out.className='out '+(secure?'good':'');
+    out.innerHTML='&lt;h1&gt;Resultados para: '+esc(q)+'&lt;/h1&gt;'+(secure?'<br>✅ Payload escapado — vira texto, não código.':'');}
+}
+function simUser(){
+  const id=document.getElementById('uid').value,out=document.getElementById('out-user');
+  const inj=/or\s+1\s*=\s*1/i.test(id);
+  if(!secure&&inj){out.className='out bad';
+    out.innerHTML="[(1,'alice','user'),(2,'bob','user'),(3,'admin','admin')]<br>💥 <b>SQLi:</b> vazou a tabela inteira.";}
+  else if(secure&&inj){out.className='out good';out.innerHTML='[]<br>✅ Query parametrizada: o payload é só um texto que não casa com nenhum id.';}
+  else{out.className='out';out.innerHTML=id.trim()==='1'?"[(1,'alice','user')]":'[]';}
+}
+function simLogin(){
+  const u=document.getElementById('user').value,out=document.getElementById('out-login');
+  const inj=/'\s*or\s+1\s*=\s*1/i.test(u);
+  if(!secure&&inj){out.className='out bad';out.innerHTML='&lt;h1&gt;Bem-vindo, alice&lt;/h1&gt;<br>💥 <b>Login bypass</b> sem senha válida.';}
+  else if(secure&&inj){out.className='out good';out.innerHTML='401 Credenciais inválidas<br>✅ Payload tratado como nome de usuário comum.';}
+  else{out.className='out';out.innerHTML='401 Credenciais inválidas';}
+}
+setMode(false);
+const codeEl=document.getElementById('code');
+function setCode(k){codeEl.textContent=CODE[k];
+  document.getElementById('code-vuln').classList.toggle('on',k==='vuln');
+  document.getElementById('code-secure').classList.toggle('on',k==='secure');}
+document.getElementById('code-vuln').onclick=()=>setCode('vuln');
+document.getElementById('code-secure').onclick=()=>setCode('secure');
+setCode('vuln');
+const cmdsEl=document.getElementById('cmds');
+CMDS.forEach(c=>{
+  const d=document.createElement('div');d.className='cmd';
+  d.innerHTML='<code>'+esc(c)+'</code>';
+  const b=document.createElement('button');b.textContent='Copiar';
+  b.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(c).then(()=>b.textContent='Copiado ✓');
+  d.appendChild(b);cmdsEl.appendChild(d);
+});
+</script>
+</body>
+</html>
