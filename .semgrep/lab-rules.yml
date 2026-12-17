@@ -1,0 +1,33 @@
+# Regras Semgrep customizadas do lab (escritas para este projeto).
+# As regras publicas (p/python, p/owasp-top-ten) nao cobrem http.server da
+# stdlib, entao o lab inclui regras proprias - pratica comum em AppSec.
+rules:
+  - id: lab-hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: "Possivel segredo hardcoded (CWE-798). Mova para variavel de ambiente."
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      owasp: "A07:2021 - Identification and Authentication Failures"
+    pattern-regex: "(?i)\\b\\w*(api_key|password|secret|token)\\w*\\s*=\\s*[\"'][^\"']{8,}[\"']"
+
+  - id: lab-reflected-xss
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: "Entrada do usuario refletida na resposta sem escape (CWE-79)."
+    metadata:
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+      owasp: "A03:2021 - Injection"
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              def $F(...):
+                  ...
+          - pattern-either:
+              - pattern: parse_qs(...)
+              - pattern: $PARAMS.get(...)
+    pattern-sanitizers:
+      - pattern: html.escape(...)
+    pattern-sinks:
+      - pattern: self._send(...)
