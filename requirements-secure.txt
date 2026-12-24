@@ -1,6 +1,6 @@
 # Versoes corrigidas/atualizadas (remediacao do SCA).
 # Confira sempre a versao mais recente antes de usar de verdade.
 requests>=2.32.0
-urllib3>=2.2.2
+urllib3>=2.8.1
 PyYAML>=6.0.2
 Flask>=3.0.3
